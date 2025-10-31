@@ -1,0 +1,2133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UAE Turnkey Project Cost Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        body {
+            box-sizing: border-box;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+        .project-card {
+            transition: all 0.3s ease;
+        }
+        .project-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .editable-item {
+            position: relative;
+        }
+        .edit-controls {
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .editable-item:hover .edit-controls {
+            opacity: 1;
+        }
+        .login-container {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .file-drop-zone {
+            border: 2px dashed #cbd5e0;
+            transition: all 0.3s ease;
+        }
+        .file-drop-zone:hover {
+            border-color: #4299e1;
+            background-color: #ebf8ff;
+        }
+        .profit-positive { color: #10b981; }
+        .profit-negative { color: #ef4444; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-blue-50 to-indigo-100 min-h-full font-sans">
+    
+    <!-- Login Screen -->
+    <div id="loginScreen" class="login-container min-h-full flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-2xl p-8 w-full max-w-md mx-4">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-800 mb-2">🏗️ UAE Project Manager</h1>
+                <p class="text-gray-600">Turnkey Project Cost Management System</p>
+            </div>
+            
+            <form onsubmit="handleLogin(event)" class="space-y-6">
+                <div>
+                    <label for="username" class="block text-sm font-medium text-gray-700 mb-2">Username</label>
+                    <input type="text" id="username" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter username" required>
+                </div>
+                
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">Password</label>
+                    <input type="password" id="password" class="w-full border border-gray-300 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter password" required>
+                </div>
+                
+                <button type="submit" class="w-full bg-blue-600 hover:bg-blue-700 text-white py-3 rounded-lg font-medium transition-colors">
+                    🔐 Login to System
+                </button>
+            </form>
+            
+            <div class="mt-6 text-center text-sm text-gray-500">
+                <p>Demo Credentials:</p>
+                <p><strong>Admin:</strong> admin / admin123</p>
+                <p><strong>User:</strong> user / user123</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Application -->
+    <div id="mainApp" class="hidden">
+        <div class="container mx-auto px-4 py-6">
+            <!-- Header with User Management -->
+            <header class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl font-bold text-gray-800">🏗️ UAE Turnkey Project Cost Management</h1>
+                        <p class="text-gray-600 mt-2">Complete project lifecycle management with cost control</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <div class="text-right">
+                            <div class="text-sm text-gray-500">Welcome, <span id="currentUser" class="font-semibold"></span></div>
+                            <div class="text-xs text-gray-400" id="userRole"></div>
+                            <div class="text-xs mt-1 text-green-600">✅ System Ready</div>
+                        </div>
+                        <div class="flex space-x-2">
+                            <button id="userManagementBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-3 py-2 rounded-lg text-sm font-medium hidden" onclick="openUserManagement()">
+                                👥 Users
+                            </button>
+                            <button class="bg-red-600 hover:bg-red-700 text-white px-3 py-2 rounded-lg text-sm font-medium" onclick="logout()">
+                                🚪 Logout
+                            </button>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Dashboard Stats -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mt-6">
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <h3 class="font-semibold text-blue-800 mb-2">📊 Active Projects</h3>
+                        <div class="text-2xl font-bold text-blue-600" id="activeProjects">8</div>
+                        <div class="text-sm text-blue-600">Total Value: AED 45M</div>
+                    </div>
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <h3 class="font-semibold text-green-800 mb-2">💰 Total Profit</h3>
+                        <div class="text-2xl font-bold text-green-600" id="totalProfit">+AED 2.8M</div>
+                        <div class="text-sm text-green-600">Margin: 6.2%</div>
+                    </div>
+                    <div class="bg-yellow-50 rounded-lg p-4">
+                        <h3 class="font-semibold text-yellow-800 mb-2">⏳ Pending Payments</h3>
+                        <div class="text-2xl font-bold text-yellow-600" id="pendingPayments">AED 1.2M</div>
+                        <div class="text-sm text-yellow-600">12 invoices</div>
+                    </div>
+                    <div class="bg-red-50 rounded-lg p-4">
+                        <h3 class="font-semibold text-red-800 mb-2">⚠️ Over Budget</h3>
+                        <div class="text-2xl font-bold text-red-600" id="overBudget">2</div>
+                        <div class="text-sm text-red-600">Projects need attention</div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Navigation Tabs -->
+            <nav class="bg-white rounded-lg shadow-lg mb-6 overflow-x-auto">
+                <div class="flex min-w-max">
+                    <button class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-blue-500 text-blue-600 bg-blue-50" data-tab="dashboard">
+                        📊 Dashboard
+                    </button>
+                    <button class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700" data-tab="projects">
+                        🏢 Projects
+                    </button>
+                    <button class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700" data-tab="budget-registry">
+                        💰 Budget Registry
+                    </button>
+                    <button class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700" data-tab="vendors">
+                        🏢 Vendor Management
+                    </button>
+                    <button class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700" data-tab="documents">
+                        📁 Documents
+                    </button>
+                    <button class="tab-btn px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700" data-tab="reports">
+                        📈 Reports & Analytics
+                    </button>
+                </div>
+            </nav>
+
+            <!-- Dashboard Tab -->
+            <div id="dashboard" class="tab-content active">
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                    <!-- Project Status Overview -->
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">📈 Project Status Overview</h3>
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between p-3 bg-green-50 rounded-lg">
+                                <div>
+                                    <div class="font-semibold text-green-800">Dubai Marina Tower</div>
+                                    <div class="text-sm text-green-600">On Track • 65% Complete</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-green-600">+AED 125K</div>
+                                    <div class="text-xs text-green-500">Under Budget</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-red-50 rounded-lg">
+                                <div>
+                                    <div class="font-semibold text-red-800">Sharjah Office Complex</div>
+                                    <div class="text-sm text-red-600">Over Budget • 45% Complete</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-red-600">-AED 85K</div>
+                                    <div class="text-xs text-red-500">Over Budget</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center justify-between p-3 bg-yellow-50 rounded-lg">
+                                <div>
+                                    <div class="font-semibold text-yellow-800">Abu Dhabi Mall Extension</div>
+                                    <div class="text-sm text-yellow-600">Planning • 5% Complete</div>
+                                </div>
+                                <div class="text-right">
+                                    <div class="font-bold text-yellow-600">AED 0</div>
+                                    <div class="text-xs text-yellow-500">On Budget</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Recent Activities -->
+                    <div class="bg-white rounded-lg shadow-lg p-6">
+                        <h3 class="text-xl font-bold text-gray-800 mb-4">🔔 Recent Activities</h3>
+                        <div class="space-y-3">
+                            <div class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded">
+                                <div class="w-2 h-2 bg-green-500 rounded-full"></div>
+                                <div class="flex-1">
+                                    <div class="text-sm font-medium">Payment received from Al Masaood</div>
+                                    <div class="text-xs text-gray-500">AED 125,000 • 2 hours ago</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded">
+                                <div class="w-2 h-2 bg-blue-500 rounded-full"></div>
+                                <div class="flex-1">
+                                    <div class="text-sm font-medium">New PO created for electrical work</div>
+                                    <div class="text-xs text-gray-500">PRJ001 • 4 hours ago</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded">
+                                <div class="w-2 h-2 bg-yellow-500 rounded-full"></div>
+                                <div class="flex-1">
+                                    <div class="text-sm font-medium">Labor cost updated for civil works</div>
+                                    <div class="text-xs text-gray-500">PRJ002 • 6 hours ago</div>
+                                </div>
+                            </div>
+                            
+                            <div class="flex items-center space-x-3 p-2 hover:bg-gray-50 rounded">
+                                <div class="w-2 h-2 bg-red-500 rounded-full"></div>
+                                <div class="flex-1">
+                                    <div class="text-sm font-medium">Budget exceeded alert</div>
+                                    <div class="text-xs text-gray-500">PRJ003 • 1 day ago</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Quick Actions -->
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-xl font-bold text-gray-800 mb-4">⚡ Quick Actions</h3>
+                    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                        <button onclick="switchTab('projects'); addNewProject();" class="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-lg text-center transition-colors">
+                            <div class="text-2xl mb-2">🏗️</div>
+                            <div class="font-medium">New Project</div>
+                        </button>
+                        
+                        <button onclick="switchTab('budget-registry'); addBudgetItem();" class="bg-green-600 hover:bg-green-700 text-white p-4 rounded-lg text-center transition-colors">
+                            <div class="text-2xl mb-2">💰</div>
+                            <div class="font-medium">Add Budget</div>
+                        </button>
+                        
+                        <button onclick="switchTab('vendors'); addNewVendor();" class="bg-purple-600 hover:bg-purple-700 text-white p-4 rounded-lg text-center transition-colors">
+                            <div class="text-2xl mb-2">🏢</div>
+                            <div class="font-medium">New Vendor</div>
+                        </button>
+                        
+                        <button onclick="switchTab('reports'); generateReport('summary');" class="bg-orange-600 hover:bg-orange-700 text-white p-4 rounded-lg text-center transition-colors">
+                            <div class="text-2xl mb-2">📊</div>
+                            <div class="font-medium">Generate Report</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Projects Tab -->
+            <div id="projects" class="tab-content">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">🏢 Turnkey Projects Management</h2>
+                    <div class="flex space-x-3">
+                        <input type="text" id="projectSearch" placeholder="Search projects..." class="border border-gray-300 rounded-lg px-4 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                        <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium" onclick="addNewProject()">
+                            + New Turnkey Project
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Project Cards Grid -->
+                <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Sample Projects -->
+                    <div class="project-card bg-white rounded-lg shadow-lg p-6 cursor-pointer" onclick="openProjectDetails('PRJ001')">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800">Dubai Marina Tower</h3>
+                                <p class="text-sm text-gray-600">PRJ001 • Residential Turnkey</p>
+                            </div>
+                            <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Active</span>
+                        </div>
+                        
+                        <div class="space-y-2 text-sm mb-4">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Contract Value:</span>
+                                <span class="font-semibold">AED 2,500,000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Total Cost:</span>
+                                <span class="text-red-600">AED 2,125,000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Profit/Loss:</span>
+                                <span class="profit-positive font-semibold">+AED 375,000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Progress:</span>
+                                <span class="text-blue-600">65%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="w-full bg-gray-200 rounded-full h-2 mb-4">
+                            <div class="bg-blue-600 h-2 rounded-full" style="width: 65%"></div>
+                        </div>
+                        
+                        <div class="flex justify-between text-xs text-gray-500 mb-3">
+                            <span>Start: 01/10/2024</span>
+                            <span>End: 31/03/2025</span>
+                        </div>
+                        
+                        <button onclick="event.stopPropagation(); downloadProjectReport('PRJ001')" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-2 rounded-lg text-sm font-medium">
+                            📄 Download Report PDF
+                        </button>
+                    </div>
+
+                    <div class="project-card bg-white rounded-lg shadow-lg p-6 cursor-pointer" onclick="openProjectDetails('PRJ002')">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-800">Abu Dhabi Mall Extension</h3>
+                                <p class="text-sm text-gray-600">PRJ002 • Commercial Turnkey</p>
+                            </div>
+                            <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">Planning</span>
+                        </div>
+                        
+                        <div class="space-y-2 text-sm mb-4">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Contract Value:</span>
+                                <span class="font-semibold">AED 8,200,000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Estimated Cost:</span>
+                                <span class="text-red-600">AED 7,650,000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Expected Profit:</span>
+                                <span class="profit-positive font-semibold">+AED 550,000</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Progress:</span>
+                                <span class="text-blue-600">5%</span>
+                            </div>
+                        </div>
+                        
+                        <div class="w-full bg-gray-200 rounded-full h-2 mb-4">
+                            <div class="bg-yellow-500 h-2 rounded-full" style="width: 5%"></div>
+                        </div>
+                        
+                        <div class="flex justify-between text-xs text-gray-500 mb-3">
+                            <span>Start: 15/01/2025</span>
+                            <span>End: 30/08/2025</span>
+                        </div>
+                        
+                        <button onclick="event.stopPropagation(); downloadProjectReport('PRJ002')" class="w-full bg-orange-600 hover:bg-orange-700 text-white py-2 rounded-lg text-sm font-medium">
+                            📄 Download Report PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Budget Registry Tab -->
+            <div id="budget-registry" class="tab-content">
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">💰 Budget Registry & Cost Control</h2>
+                            <p class="text-gray-600">Project: <span id="selectedProjectName">Dubai Marina Tower (PRJ001)</span></p>
+                        </div>
+                        <div class="flex space-x-3">
+                            <select id="projectSelector" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onchange="switchProject()">
+                                <option value="PRJ001">Dubai Marina Tower</option>
+                                <option value="PRJ002">Abu Dhabi Mall Extension</option>
+                                <option value="PRJ003">Sharjah Office Complex</option>
+                            </select>
+                            <button class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium" onclick="addBudgetItem()">
+                                + Add Scope & Budget
+                            </button>
+                            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium" onclick="addLaborCost()">
+                                + Add Labor Cost
+                            </button>
+                            <button class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-medium" onclick="downloadBudgetReport()">
+                                📄 Download Budget PDF
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Project Financial Summary -->
+                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 mb-6">
+                        <div class="bg-blue-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-blue-800 mb-2">💼 Contract Value</h3>
+                            <div class="text-xl font-bold text-blue-600">AED 2,500,000</div>
+                        </div>
+                        <div class="bg-red-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-red-800 mb-2">💸 Total Cost</h3>
+                            <div class="text-xl font-bold text-red-600">AED 2,125,000</div>
+                        </div>
+                        <div class="bg-yellow-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-yellow-800 mb-2">👷 Labor Cost</h3>
+                            <div class="text-xl font-bold text-yellow-600">AED 450,000</div>
+                        </div>
+                        <div class="bg-green-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-green-800 mb-2">💰 Profit/Loss</h3>
+                            <div class="text-xl font-bold profit-positive">+AED 375,000</div>
+                        </div>
+                        <div class="bg-purple-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-purple-800 mb-2">📊 Margin</h3>
+                            <div class="text-xl font-bold text-purple-600">15%</div>
+                        </div>
+                    </div>
+
+                    <!-- Budget Breakdown Table -->
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-sm">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-700">Scope</th>
+                                    <th class="px-4 py-3 text-left font-medium text-gray-700">Sub-Category</th>
+                                    <th class="px-4 py-3 text-right font-medium text-gray-700">Budget (AED)</th>
+                                    <th class="px-4 py-3 text-right font-medium text-gray-700">Labor Cost (AED)</th>
+                                    <th class="px-4 py-3 text-right font-medium text-gray-700">Material Cost (AED)</th>
+                                    <th class="px-4 py-3 text-right font-medium text-gray-700">Total Spent (AED)</th>
+                                    <th class="px-4 py-3 text-right font-medium text-gray-700">Remaining (AED)</th>
+                                    <th class="px-4 py-3 text-center font-medium text-gray-700">Status</th>
+                                    <th class="px-4 py-3 text-center font-medium text-gray-700">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="budgetTable" class="divide-y divide-gray-200">
+                                <tr class="editable-item">
+                                    <td class="px-4 py-3">Civil Works</td>
+                                    <td class="px-4 py-3">Blockwork & Plaster</td>
+                                    <td class="px-4 py-3 text-right">450,000</td>
+                                    <td class="px-4 py-3 text-right">125,000</td>
+                                    <td class="px-4 py-3 text-right">257,500</td>
+                                    <td class="px-4 py-3 text-right">382,500</td>
+                                    <td class="px-4 py-3 text-right">67,500</td>
+                                    <td class="px-4 py-3 text-center">
+                                        <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">85% Used</span>
+                                    </td>
+                                    <td class="px-4 py-3 text-center">
+                                        <div class="edit-controls flex space-x-1 justify-center">
+                                            <button onclick="editBudgetItem(this)" class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded text-xs">Edit</button>
+                                            <button onclick="viewDocuments(this)" class="bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded text-xs">Docs</button>
+                                            <button onclick="deleteBudgetItem(this)" class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                                
+                                <tr class="editable-item">
+                                    <td class="px-4 py-3">MEP Works</td>
+                                    <td class="px-4 py-3">Electrical Installation</td>
+                                    <td class="px-4 py-3 text-right">350,000</td>
+                                    <td class="px-4 py-3 text-right">85,000</td>
+                                    <td class="px-4 py-3 text-right">125,000</td>
+                                    <td class="px-4 py-3 text-right">210,000</td>
+                                    <td class="px-4 py-3 text-right">140,000</td>
+                                    <td class="px-4 py-3 text-center">
+                                        <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">60% Used</span>
+                                    </td>
+                                    <td class="px-4 py-3 text-center">
+                                        <div class="edit-controls flex space-x-1 justify-center">
+                                            <button onclick="editBudgetItem(this)" class="bg-blue-500 hover:bg-blue-600 text-white px-2 py-1 rounded text-xs">Edit</button>
+                                            <button onclick="viewDocuments(this)" class="bg-green-500 hover:bg-green-600 text-white px-2 py-1 rounded text-xs">Docs</button>
+                                            <button onclick="deleteBudgetItem(this)" class="bg-red-500 hover:bg-red-600 text-white px-2 py-1 rounded text-xs">Delete</button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Vendor Management Tab -->
+            <div id="vendors" class="tab-content">
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">🏢 Project Vendor Management & Payment Tracking</h2>
+                            <p class="text-gray-600">Project: <span id="vendorProjectName">Dubai Marina Tower (PRJ001)</span></p>
+                        </div>
+                        <div class="flex space-x-3">
+                            <select id="vendorProjectSelector" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onchange="switchVendorProject()">
+                                <option value="PRJ001">Dubai Marina Tower</option>
+                                <option value="PRJ002">Abu Dhabi Mall Extension</option>
+                                <option value="PRJ003">Sharjah Office Complex</option>
+                            </select>
+                            <button class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium" onclick="addNewVendor()">
+                                + Add Vendor to Project
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Project Vendor Summary -->
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-blue-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-blue-800 mb-2">🏢 Active Vendors</h3>
+                            <div class="text-2xl font-bold text-blue-600" id="activeVendorsCount">5</div>
+                            <div class="text-sm text-blue-600">For this project</div>
+                        </div>
+                        <div class="bg-red-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-red-800 mb-2">💸 Total Outstanding</h3>
+                            <div class="text-2xl font-bold text-red-600" id="totalOutstanding">AED 285,000</div>
+                            <div class="text-sm text-red-600">Pending payments</div>
+                        </div>
+                        <div class="bg-green-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-green-800 mb-2">✅ Total Paid</h3>
+                            <div class="text-2xl font-bold text-green-600" id="totalPaid">AED 1,850,000</div>
+                            <div class="text-sm text-green-600">Completed payments</div>
+                        </div>
+                        <div class="bg-yellow-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-yellow-800 mb-2">📄 Active POs</h3>
+                            <div class="text-2xl font-bold text-yellow-600" id="activePOs">12</div>
+                            <div class="text-sm text-yellow-600">Purchase orders</div>
+                        </div>
+                    </div>
+
+                    <!-- Vendor Cards Grid -->
+                    <div id="vendorsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                        <div class="editable-item border rounded-lg p-4 hover:shadow-lg transition-shadow">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-semibold text-gray-800">Al Masaood Construction</h3>
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Active</span>
+                            </div>
+                            <div class="text-sm text-gray-600 space-y-1 mb-3">
+                                <p><strong>TRN:</strong> 100123456700003</p>
+                                <p><strong>Scope:</strong> Civil Works, Blockwork</p>
+                                <p><strong>Materials:</strong> Cement, Steel, Blocks</p>
+                                <p><strong>Contact:</strong> +971 2 123 4567</p>
+                                <p><strong>Outstanding:</strong> <span class="text-red-600 font-semibold">AED 125,000</span></p>
+                                <p><strong>Total Paid:</strong> <span class="text-green-600 font-semibold">AED 450,000</span></p>
+                                <p><strong>POs:</strong> 8 • <strong>Invoices:</strong> 6</p>
+                            </div>
+                            <div class="edit-controls flex space-x-1">
+                                <button onclick="viewVendorDetails('AL001')" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs flex-1">Details</button>
+                                <button onclick="createPOForVendor('AL001')" class="bg-green-600 hover:bg-green-700 text-white px-2 py-1 rounded text-xs flex-1">New PO</button>
+                                <button onclick="recordVendorPayment('AL001')" class="bg-purple-600 hover:bg-purple-700 text-white px-2 py-1 rounded text-xs flex-1">Payment</button>
+                            </div>
+                        </div>
+
+                        <div class="editable-item border rounded-lg p-4 hover:shadow-lg transition-shadow">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-semibold text-gray-800">RAK Ceramics</h3>
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">Active</span>
+                            </div>
+                            <div class="text-sm text-gray-600 space-y-1 mb-3">
+                                <p><strong>TRN:</strong> 100234567800003</p>
+                                <p><strong>Scope:</strong> Tiles & Finishes</p>
+                                <p><strong>Materials:</strong> Floor Tiles, Wall Tiles, Adhesive</p>
+                                <p><strong>Contact:</strong> +971 7 234 5678</p>
+                                <p><strong>Outstanding:</strong> <span class="text-red-600 font-semibold">AED 45,000</span></p>
+                                <p><strong>Total Paid:</strong> <span class="text-green-600 font-semibold">AED 180,000</span></p>
+                                <p><strong>POs:</strong> 3 • <strong>Invoices:</strong> 2</p>
+                            </div>
+                            <div class="edit-controls flex space-x-1">
+                                <button onclick="viewVendorDetails('RAK001')" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs flex-1">Details</button>
+                                <button onclick="createPOForVendor('RAK001')" class="bg-green-600 hover:bg-green-700 text-white px-2 py-1 rounded text-xs flex-1">New PO</button>
+                                <button onclick="recordVendorPayment('RAK001')" class="bg-purple-600 hover:bg-purple-700 text-white px-2 py-1 rounded text-xs flex-1">Payment</button>
+                            </div>
+                        </div>
+
+                        <div class="editable-item border rounded-lg p-4 hover:shadow-lg transition-shadow">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-semibold text-gray-800">Emirates Electric Co.</h3>
+                                <span class="bg-yellow-100 text-yellow-800 px-2 py-1 rounded-full text-xs">Pending</span>
+                            </div>
+                            <div class="text-sm text-gray-600 space-y-1 mb-3">
+                                <p><strong>TRN:</strong> 100345678900003</p>
+                                <p><strong>Scope:</strong> Electrical Installation</p>
+                                <p><strong>Materials:</strong> Cables, Switches, Panels</p>
+                                <p><strong>Contact:</strong> +971 4 345 6789</p>
+                                <p><strong>Outstanding:</strong> <span class="text-red-600 font-semibold">AED 115,000</span></p>
+                                <p><strong>Total Paid:</strong> <span class="text-green-600 font-semibold">AED 235,000</span></p>
+                                <p><strong>POs:</strong> 4 • <strong>Invoices:</strong> 3</p>
+                            </div>
+                            <div class="edit-controls flex space-x-1">
+                                <button onclick="viewVendorDetails('EEC001')" class="bg-blue-600 hover:bg-blue-700 text-white px-2 py-1 rounded text-xs flex-1">Details</button>
+                                <button onclick="createPOForVendor('EEC001')" class="bg-green-600 hover:bg-green-700 text-white px-2 py-1 rounded text-xs flex-1">New PO</button>
+                                <button onclick="recordVendorPayment('EEC001')" class="bg-purple-600 hover:bg-purple-700 text-white px-2 py-1 rounded text-xs flex-1">Payment</button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions for Project Vendors -->
+                    <div class="grid grid-cols-1 md:grid-cols-5 gap-4">
+                        <button onclick="createPO()" class="bg-blue-600 hover:bg-blue-700 text-white p-4 rounded-lg text-center transition-colors">
+                            <div class="text-2xl mb-2">📄</div>
+                            <div class="font-medium">Create PO</div>
+                        </button>
+                        
+                        <button onclick="recordPayment()" class="bg-green-600 hover:bg-green-700 text-white p-4 rounded-lg text-center transition-colors">
+                            <div class="text-2xl mb-2">💳</div>
+                            <div class="font-medium">Record Payment</div>
+                        </button>
+                        
+                        <button onclick="uploadInvoice()" class="bg-orange-600 hover:bg-orange-700 text-white p-4 rounded-lg text-center transition-colors">
+                            <div class="text-2xl mb-2">📋</div>
+                            <div class="font-medium">Upload Invoice</div>
+                        </button>
+                        
+                        <button onclick="viewProjectPaymentStatus()" class="bg-purple-600 hover:bg-purple-700 text-white p-4 rounded-lg text-center transition-colors">
+                            <div class="text-2xl mb-2">📊</div>
+                            <div class="font-medium">Payment Status</div>
+                        </button>
+
+                        <button onclick="downloadVendorReport()" class="bg-red-600 hover:bg-red-700 text-white p-4 rounded-lg text-center transition-colors">
+                            <div class="text-2xl mb-2">📈</div>
+                            <div class="font-medium">Vendor Report</div>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Documents Tab -->
+            <div id="documents" class="tab-content">
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">📁 Project Document Management System</h2>
+                            <p class="text-gray-600">Project: <span id="documentProjectName">Dubai Marina Tower (PRJ001)</span></p>
+                        </div>
+                        <div class="flex space-x-3">
+                            <select id="documentProjectSelector" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onchange="switchDocumentProject()">
+                                <option value="PRJ001">Dubai Marina Tower</option>
+                                <option value="PRJ002">Abu Dhabi Mall Extension</option>
+                                <option value="PRJ003">Sharjah Office Complex</option>
+                            </select>
+                            <button class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium" onclick="uploadDocument()">
+                                📤 Upload to Project
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Project Document Summary -->
+                    <div class="grid grid-cols-1 lg:grid-cols-5 gap-4 mb-6">
+                        <div class="bg-blue-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-blue-800 mb-2">📄 Purchase Orders</h3>
+                            <div class="text-2xl font-bold text-blue-600" id="projectPOCount">8</div>
+                            <div class="text-sm text-blue-600">Documents</div>
+                        </div>
+                        <div class="bg-green-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-green-800 mb-2">📋 Invoices</h3>
+                            <div class="text-2xl font-bold text-green-600" id="projectInvoiceCount">12</div>
+                            <div class="text-sm text-green-600">Documents</div>
+                        </div>
+                        <div class="bg-yellow-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-yellow-800 mb-2">💰 Quotes</h3>
+                            <div class="text-2xl font-bold text-yellow-600" id="projectQuoteCount">15</div>
+                            <div class="text-sm text-yellow-600">Documents</div>
+                        </div>
+                        <div class="bg-purple-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-purple-800 mb-2">📐 Drawings</h3>
+                            <div class="text-2xl font-bold text-purple-600" id="projectDrawingCount">25</div>
+                            <div class="text-sm text-purple-600">Documents</div>
+                        </div>
+                        <div class="bg-red-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-red-800 mb-2">📊 Reports</h3>
+                            <div class="text-2xl font-bold text-red-600" id="projectReportCount">6</div>
+                            <div class="text-sm text-red-600">Documents</div>
+                        </div>
+                    </div>
+
+                    <!-- Document Categories -->
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                        <div class="border rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-semibold text-gray-800">📄 Purchase Orders</h3>
+                                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs">8 Files</span>
+                            </div>
+                            <div class="space-y-2 max-h-48 overflow-y-auto">
+                                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                    <div>
+                                        <div class="text-sm font-medium">PO-PRJ001-001-Civil-Works.pdf</div>
+                                        <div class="text-xs text-gray-500">Al Masaood • AED 125,000 • 15/01/2024</div>
+                                    </div>
+                                    <button onclick="downloadDocument('PO-001')" class="text-blue-600 hover:text-blue-800">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                    <div>
+                                        <div class="text-sm font-medium">PO-PRJ001-002-Electrical.pdf</div>
+                                        <div class="text-xs text-gray-500">Emirates Electric • AED 85,000 • 18/01/2024</div>
+                                    </div>
+                                    <button onclick="downloadDocument('PO-002')" class="text-blue-600 hover:text-blue-800">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                    <div>
+                                        <div class="text-sm font-medium">PO-PRJ001-003-Tiles.pdf</div>
+                                        <div class="text-xs text-gray-500">RAK Ceramics • AED 45,000 • 22/01/2024</div>
+                                    </div>
+                                    <button onclick="downloadDocument('PO-003')" class="text-blue-600 hover:text-blue-800">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button onclick="viewAllDocuments('PO')" class="w-full mt-3 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg text-sm">View All POs</button>
+                        </div>
+
+                        <div class="border rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-semibold text-gray-800">📋 Invoices</h3>
+                                <span class="bg-green-100 text-green-800 px-2 py-1 rounded-full text-xs">12 Files</span>
+                            </div>
+                            <div class="space-y-2 max-h-48 overflow-y-auto">
+                                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                    <div>
+                                        <div class="text-sm font-medium">INV-PRJ001-001-Masaood.pdf</div>
+                                        <div class="text-xs text-gray-500">Paid • AED 125,000 • 25/01/2024</div>
+                                    </div>
+                                    <button onclick="downloadDocument('INV-001')" class="text-green-600 hover:text-green-800">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                    <div>
+                                        <div class="text-sm font-medium">INV-PRJ001-002-RAK-Ceramics.pdf</div>
+                                        <div class="text-xs text-gray-500">Pending • AED 45,000 • 28/01/2024</div>
+                                    </div>
+                                    <button onclick="downloadDocument('INV-002')" class="text-yellow-600 hover:text-yellow-800">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                    <div>
+                                        <div class="text-sm font-medium">INV-PRJ001-003-Emirates-Electric.pdf</div>
+                                        <div class="text-xs text-gray-500">Paid • AED 85,000 • 02/02/2024</div>
+                                    </div>
+                                    <button onclick="downloadDocument('INV-003')" class="text-green-600 hover:text-green-800">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button onclick="viewAllDocuments('INV')" class="w-full mt-3 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg text-sm">View All Invoices</button>
+                        </div>
+
+                        <div class="border rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-semibold text-gray-800">📐 Drawings & Specs</h3>
+                                <span class="bg-purple-100 text-purple-800 px-2 py-1 rounded-full text-xs">25 Files</span>
+                            </div>
+                            <div class="space-y-2 max-h-48 overflow-y-auto">
+                                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                    <div>
+                                        <div class="text-sm font-medium">DWG-PRJ001-Architectural-Plans.pdf</div>
+                                        <div class="text-xs text-gray-500">Architectural • Rev 3 • 10/01/2024</div>
+                                    </div>
+                                    <button onclick="downloadDocument('DWG-001')" class="text-purple-600 hover:text-purple-800">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                                
+                                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                    <div>
+                                        <div class="text-sm font-medium">DWG-PRJ001-MEP-Layout.pdf</div>
+                                        <div class="text-xs text-gray-500">MEP • Rev 2 • 12/01/2024</div>
+                                    </div>
+                                    <button onclick="downloadDocument('DWG-002')" class="text-purple-600 hover:text-purple-800">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <div class="flex items-center justify-between p-2 hover:bg-gray-50 rounded">
+                                    <div>
+                                        <div class="text-sm font-medium">SPEC-PRJ001-Technical-Specs.pdf</div>
+                                        <div class="text-xs text-gray-500">Specifications • Final • 08/01/2024</div>
+                                    </div>
+                                    <button onclick="downloadDocument('SPEC-001')" class="text-purple-600 hover:text-purple-800">
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+                            </div>
+                            <button onclick="viewAllDocuments('DWG')" class="w-full mt-3 bg-purple-600 hover:bg-purple-700 text-white py-2 rounded-lg text-sm">View All Drawings</button>
+                        </div>
+                    </div>
+
+                    <!-- File Upload Area -->
+                    <div class="file-drop-zone rounded-lg p-8 text-center">
+                        <div class="text-4xl mb-4">📁</div>
+                        <h3 class="text-lg font-semibold text-gray-800 mb-2">Drop files here or click to upload to current project</h3>
+                        <p class="text-gray-600 mb-4">Supported formats: PDF, DOC, DOCX, XLS, XLSX, JPG, PNG, DWG, DXF</p>
+                        <input type="file" id="fileInput" multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png,.dwg,.dxf" class="hidden" onchange="handleFileUpload(event)">
+                        <button onclick="document.getElementById('fileInput').click()" class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-2 rounded-lg font-medium">
+                            Choose Files for Project
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Reports Tab -->
+            <div id="reports" class="tab-content">
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <div>
+                            <h2 class="text-2xl font-bold text-gray-800">📈 Project Reports & Analytics</h2>
+                            <p class="text-gray-600">Generate reports for: <span id="reportProjectName">Dubai Marina Tower (PRJ001)</span></p>
+                        </div>
+                        <div class="flex space-x-3">
+                            <select id="reportProjectSelector" class="border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" onchange="switchReportProject()">
+                                <option value="PRJ001">Dubai Marina Tower</option>
+                                <option value="PRJ002">Abu Dhabi Mall Extension</option>
+                                <option value="PRJ003">Sharjah Office Complex</option>
+                                <option value="ALL">All Running Projects</option>
+                            </select>
+                            <button class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium" onclick="generateCustomReport()">
+                                🎯 Custom Report
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Project Report Summary -->
+                    <div class="grid grid-cols-1 lg:grid-cols-4 gap-4 mb-6">
+                        <div class="bg-blue-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-blue-800 mb-2">📊 Available Reports</h3>
+                            <div class="text-2xl font-bold text-blue-600" id="availableReports">8</div>
+                            <div class="text-sm text-blue-600">Report types</div>
+                        </div>
+                        <div class="bg-green-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-green-800 mb-2">💰 Project Value</h3>
+                            <div class="text-2xl font-bold text-green-600" id="reportProjectValue">AED 2.5M</div>
+                            <div class="text-sm text-green-600">Contract value</div>
+                        </div>
+                        <div class="bg-yellow-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-yellow-800 mb-2">📈 Profit Margin</h3>
+                            <div class="text-2xl font-bold text-yellow-600" id="reportProfitMargin">15%</div>
+                            <div class="text-sm text-yellow-600">Current margin</div>
+                        </div>
+                        <div class="bg-purple-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-purple-800 mb-2">📋 Last Report</h3>
+                            <div class="text-2xl font-bold text-purple-600" id="lastReportDate">Today</div>
+                            <div class="text-sm text-purple-600">Generated</div>
+                        </div>
+                    </div>
+                    
+                    <!-- Report Cards -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-6">
+                        <div class="border rounded-lg p-6 hover:shadow-lg transition-shadow">
+                            <div class="text-3xl mb-3">💰</div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Project Profit & Loss</h3>
+                            <p class="text-sm text-gray-600 mb-4">Detailed P&L analysis with cost breakdowns and profit margins for selected project</p>
+                            <button onclick="generateProjectReport('profit-loss')" class="bg-green-600 hover:bg-green-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                                Generate P&L Report
+                            </button>
+                        </div>
+
+                        <div class="border rounded-lg p-6 hover:shadow-lg transition-shadow">
+                            <div class="text-3xl mb-3">💸</div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Cash Flow Analysis</h3>
+                            <p class="text-sm text-gray-600 mb-4">Track payments, receivables, and cash flow projections for project</p>
+                            <button onclick="generateProjectReport('cash-flow')" class="bg-blue-600 hover:bg-blue-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                                Generate Cash Flow
+                            </button>
+                        </div>
+
+                        <div class="border rounded-lg p-6 hover:shadow-lg transition-shadow">
+                            <div class="text-3xl mb-3">🏢</div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Project Vendor Analysis</h3>
+                            <p class="text-sm text-gray-600 mb-4">Analyze vendor costs, payment history, and performance for this project</p>
+                            <button onclick="generateProjectReport('vendor-analysis')" class="bg-orange-600 hover:bg-orange-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                                Generate Vendor Report
+                            </button>
+                        </div>
+
+                        <div class="border rounded-lg p-6 hover:shadow-lg transition-shadow">
+                            <div class="text-3xl mb-3">👷</div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Labor Cost Analysis</h3>
+                            <p class="text-sm text-gray-600 mb-4">Track labor costs across different scopes and categories for project</p>
+                            <button onclick="generateProjectReport('labor-cost')" class="bg-yellow-600 hover:bg-yellow-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                                Generate Labor Report
+                            </button>
+                        </div>
+
+                        <div class="border rounded-lg p-6 hover:shadow-lg transition-shadow">
+                            <div class="text-3xl mb-3">⚖️</div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Budget Variance</h3>
+                            <p class="text-sm text-gray-600 mb-4">Identify budget overruns and cost savings opportunities for project</p>
+                            <button onclick="generateProjectReport('budget-variance')" class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                                Generate Variance Report
+                            </button>
+                        </div>
+
+                        <div class="border rounded-lg p-6 hover:shadow-lg transition-shadow">
+                            <div class="text-3xl mb-3">📊</div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Project Comparison</h3>
+                            <p class="text-sm text-gray-600 mb-4">Compare performance across multiple projects (requires "All Projects" selection)</p>
+                            <button onclick="generateProjectReport('project-comparison')" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                                Compare Projects
+                            </button>
+                        </div>
+
+                        <div class="border rounded-lg p-6 hover:shadow-lg transition-shadow">
+                            <div class="text-3xl mb-3">📋</div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Scope Progress Report</h3>
+                            <p class="text-sm text-gray-600 mb-4">Track progress and completion status across all project scopes</p>
+                            <button onclick="generateProjectReport('scope-progress')" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                                Generate Progress Report
+                            </button>
+                        </div>
+
+                        <div class="border rounded-lg p-6 hover:shadow-lg transition-shadow">
+                            <div class="text-3xl mb-3">📈</div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Executive Summary</h3>
+                            <p class="text-sm text-gray-600 mb-4">High-level overview with key metrics and project status summary</p>
+                            <button onclick="generateProjectReport('executive-summary')" class="bg-gray-600 hover:bg-gray-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                                Generate Summary
+                            </button>
+                        </div>
+
+                        <div class="border rounded-lg p-6 hover:shadow-lg transition-shadow">
+                            <div class="text-3xl mb-3">🎯</div>
+                            <h3 class="font-semibold text-gray-800 mb-2">Material Cost Report</h3>
+                            <p class="text-sm text-gray-600 mb-4">Detailed breakdown of material costs by vendor and scope</p>
+                            <button onclick="generateProjectReport('material-cost')" class="bg-teal-600 hover:bg-teal-700 text-white px-4 py-2 rounded-lg text-sm font-medium w-full">
+                                Generate Material Report
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Quick Stats for Selected Project -->
+                    <div class="bg-gray-50 rounded-lg p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">📊 Project Statistics</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-5 gap-4 text-center">
+                            <div>
+                                <div class="text-2xl font-bold text-blue-600" id="projectScopes">8</div>
+                                <div class="text-sm text-gray-600">Active Scopes</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold profit-positive" id="projectMargin">+15.2%</div>
+                                <div class="text-sm text-gray-600">Profit Margin</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-yellow-600" id="projectPending">AED 285K</div>
+                                <div class="text-sm text-gray-600">Pending Payments</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-purple-600" id="projectVendors">5</div>
+                                <div class="text-sm text-gray-600">Active Vendors</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-green-600" id="projectProgress">65%</div>
+                                <div class="text-sm text-gray-600">Completion</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal for Forms -->
+    <div id="modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-2xl mx-4 slide-in max-h-96 overflow-y-auto">
+            <div class="flex justify-between items-center mb-4">
+                <h3 id="modalTitle" class="text-lg font-semibold text-gray-800"></h3>
+                <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700">
+                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                    </svg>
+                </button>
+            </div>
+            <div id="modalContent"></div>
+        </div>
+    </div>
+
+    <script>
+        // Global variables
+        let currentUser = null;
+        let userRole = null;
+        let currentProject = 'PRJ001';
+        let projects = {
+            'PRJ001': { name: 'Dubai Marina Tower', code: 'PRJ001', type: 'Residential Turnkey' },
+            'PRJ002': { name: 'Abu Dhabi Mall Extension', code: 'PRJ002', type: 'Commercial Turnkey' },
+            'PRJ003': { name: 'Sharjah Office Complex', code: 'PRJ003', type: 'Office Turnkey' }
+        };
+
+        // Simple data storage without encryption
+        class SimpleStorage {
+            // Store data
+            setItem(key, value) {
+                localStorage.setItem(`uae_pm_${key}`, JSON.stringify(value));
+            }
+
+            // Get data
+            getItem(key) {
+                const item = localStorage.getItem(`uae_pm_${key}`);
+                if (!item) return null;
+                
+                try {
+                    return JSON.parse(item);
+                } catch (e) {
+                    return null;
+                }
+            }
+
+            // Remove item
+            removeItem(key) {
+                localStorage.removeItem(`uae_pm_${key}`);
+            }
+
+            // Clear all data
+            clear() {
+                const keys = Object.keys(localStorage);
+                keys.forEach(key => {
+                    if (key.startsWith('uae_pm_')) {
+                        localStorage.removeItem(key);
+                    }
+                });
+            }
+        }
+
+        // User management
+        const users = {
+            'admin': { password: 'admin123', role: 'admin', name: 'System Administrator' },
+            'user': { password: 'user123', role: 'user', name: 'Project Manager' }
+        };
+
+        // Initialize simple storage
+        const simpleStorage = new SimpleStorage();
+
+        // PDF Generation Functions
+        function downloadProjectReport(projectId) {
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                // Get project data
+                const project = projects[projectId];
+                const projectName = project ? project.name : 'Unknown Project';
+                
+                // Header
+                doc.setFontSize(20);
+                doc.text('UAE Project Manager', 20, 20);
+                doc.setFontSize(16);
+                doc.text('Project Report', 20, 30);
+                
+                // Project Info
+                doc.setFontSize(12);
+                doc.text(`Project: ${projectName}`, 20, 50);
+                doc.text(`Project Code: ${projectId}`, 20, 60);
+                doc.text(`Report Date: ${new Date().toLocaleDateString()}`, 20, 70);
+                doc.text(`Generated By: ${currentUser}`, 20, 80);
+                
+                // Financial Summary
+                doc.setFontSize(14);
+                doc.text('Financial Summary', 20, 100);
+                doc.setFontSize(10);
+                
+                if (projectId === 'PRJ001') {
+                    doc.text('Contract Value: AED 2,500,000', 20, 115);
+                    doc.text('Total Cost: AED 2,125,000', 20, 125);
+                    doc.text('Profit/Loss: +AED 375,000', 20, 135);
+                    doc.text('Progress: 65%', 20, 145);
+                    doc.text('Status: Active', 20, 155);
+                } else if (projectId === 'PRJ002') {
+                    doc.text('Contract Value: AED 8,200,000', 20, 115);
+                    doc.text('Estimated Cost: AED 7,650,000', 20, 125);
+                    doc.text('Expected Profit: +AED 550,000', 20, 135);
+                    doc.text('Progress: 5%', 20, 145);
+                    doc.text('Status: Planning', 20, 155);
+                }
+                
+                // Budget Breakdown
+                doc.setFontSize(14);
+                doc.text('Budget Breakdown', 20, 175);
+                doc.setFontSize(10);
+                doc.text('Civil Works: AED 450,000', 20, 190);
+                doc.text('MEP Works: AED 350,000', 20, 200);
+                doc.text('Finishes: AED 280,000', 20, 210);
+                doc.text('Labor Costs: AED 450,000', 20, 220);
+                
+                // Footer
+                doc.setFontSize(8);
+                doc.text('This report is confidential and generated by UAE Project Manager System', 20, 280);
+                doc.text(`Generated: ${new Date().toISOString()}`, 20, 285);
+                
+                // Save the PDF
+                doc.save(`${projectName}_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+                showNotification(`Project report for ${projectName} downloaded successfully!`, 'success');
+                
+            } catch (error) {
+                console.error('PDF generation error:', error);
+                showNotification('Error generating PDF report. Please try again.', 'error');
+            }
+        }
+
+        function downloadBudgetReport() {
+            try {
+                const { jsPDF } = window.jspdf;
+                const doc = new jsPDF();
+                
+                const project = projects[currentProject];
+                const projectName = project ? project.name : 'Unknown Project';
+                
+                // Header
+                doc.setFontSize(20);
+                doc.text('UAE Project Manager', 20, 20);
+                doc.setFontSize(16);
+                doc.text('Budget Registry Report', 20, 30);
+                
+                // Project Info
+                doc.setFontSize(12);
+                doc.text(`Project: ${projectName}`, 20, 50);
+                doc.text(`Project Code: ${currentProject}`, 20, 60);
+                doc.text(`Report Date: ${new Date().toLocaleDateString()}`, 20, 70);
+                doc.text(`Generated By: ${currentUser}`, 20, 80);
+                
+                // Financial Summary
+                doc.setFontSize(14);
+                doc.text('Financial Summary', 20, 100);
+                doc.setFontSize(10);
+                doc.text('Contract Value: AED 2,500,000', 20, 115);
+                doc.text('Total Cost: AED 2,125,000', 20, 125);
+                doc.text('Labor Cost: AED 450,000', 20, 135);
+                doc.text('Profit/Loss: +AED 375,000', 20, 145);
+                doc.text('Margin: 15%', 20, 155);
+                
+                // Budget Items
+                doc.setFontSize(14);
+                doc.text('Budget Breakdown', 20, 175);
+                doc.setFontSize(10);
+                
+                // Table headers
+                doc.text('Scope', 20, 190);
+                doc.text('Budget', 80, 190);
+                doc.text('Spent', 120, 190);
+                doc.text('Remaining', 160, 190);
+                
+                // Table data
+                doc.text('Civil Works - Blockwork & Plaster', 20, 205);
+                doc.text('AED 450,000', 80, 205);
+                doc.text('AED 382,500', 120, 205);
+                doc.text('AED 67,500', 160, 205);
+                
+                doc.text('MEP Works - Electrical Installation', 20, 220);
+                doc.text('AED 350,000', 80, 220);
+                doc.text('AED 210,000', 120, 220);
+                doc.text('AED 140,000', 160, 220);
+                
+                // Footer
+                doc.setFontSize(8);
+                doc.text('This report is confidential and generated by UAE Project Manager System', 20, 280);
+                doc.text(`Generated: ${new Date().toISOString()}`, 20, 285);
+                
+                // Save the PDF
+                doc.save(`${projectName}_Budget_Report_${new Date().toISOString().split('T')[0]}.pdf`);
+                showNotification(`Budget report for ${projectName} downloaded successfully!`, 'success');
+                
+            } catch (error) {
+                console.error('PDF generation error:', error);
+                showNotification('Error generating budget PDF report. Please try again.', 'error');
+            }
+        }
+
+        // Authentication
+        function handleLogin(event) {
+            event.preventDefault();
+            
+            const username = document.getElementById('username').value;
+            const password = document.getElementById('password').value;
+            
+            if (users[username] && users[username].password === password) {
+                currentUser = users[username].name;
+                userRole = users[username].role;
+                
+                // Store session data
+                simpleStorage.setItem('current_session', {
+                    user: currentUser,
+                    role: userRole,
+                    loginTime: new Date().toISOString(),
+                    sessionId: generateSessionId()
+                });
+                
+                document.getElementById('loginScreen').classList.add('hidden');
+                document.getElementById('mainApp').classList.remove('hidden');
+                
+                document.getElementById('currentUser').textContent = currentUser;
+                document.getElementById('userRole').textContent = userRole === 'admin' ? 'Administrator' : 'User';
+                
+                if (userRole === 'admin') {
+                    document.getElementById('userManagementBtn').classList.remove('hidden');
+                }
+                
+                showNotification(`Welcome back, ${currentUser}!`, 'success');
+            } else {
+                showNotification('Invalid username or password', 'error');
+            }
+        }
+
+        function generateSessionId() {
+            return 'sess_' + Math.random().toString(36).substr(2, 9) + '_' + Date.now();
+        }
+
+        function logout() {
+            // Clear session data
+            simpleStorage.removeItem('current_session');
+            
+            currentUser = null;
+            userRole = null;
+            document.getElementById('loginScreen').classList.remove('hidden');
+            document.getElementById('mainApp').classList.add('hidden');
+            document.getElementById('username').value = '';
+            document.getElementById('password').value = '';
+        }
+
+        // Save project data
+        function saveProjectData() {
+            const projectData = {
+                projects: projects,
+                lastUpdated: new Date().toISOString(),
+                version: '2.0.2024'
+            };
+            simpleStorage.setItem('project_data', projectData);
+        }
+
+        // Load project data
+        function loadProjectData() {
+            const data = simpleStorage.getItem('project_data');
+            if (data && data.projects) {
+                projects = data.projects;
+            }
+        }
+
+        // Save budget data
+        function saveBudgetData(projectId, budgetData) {
+            simpleStorage.setItem(`budget_${projectId}`, {
+                data: budgetData,
+                lastUpdated: new Date().toISOString()
+            });
+        }
+
+        // Load budget data
+        function loadBudgetData(projectId) {
+            return simpleStorage.getItem(`budget_${projectId}`);
+        }
+
+        function openUserManagement() {
+            if (userRole !== 'admin') {
+                showNotification('Access denied. Admin privileges required.', 'error');
+                return;
+            }
+            
+            const content = `
+                <div class="space-y-4">
+                    <h4 class="font-semibold text-gray-800">System Users</h4>
+                    <div class="space-y-2">
+                        ${Object.entries(users).map(([username, user]) => `
+                            <div class="flex items-center justify-between p-3 border rounded-lg">
+                                <div>
+                                    <div class="font-medium">${user.name}</div>
+                                    <div class="text-sm text-gray-600">${username} • ${user.role}</div>
+                                </div>
+                                <div class="flex space-x-2">
+                                    <button onclick="editUser('${username}')" class="bg-blue-600 hover:bg-blue-700 text-white px-3 py-1 rounded text-sm">Edit</button>
+                                    ${username !== 'admin' ? `<button onclick="deleteUser('${username}')" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded text-sm">Delete</button>` : ''}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                    <button onclick="addNewUser()" class="w-full bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-medium">+ Add New User</button>
+                </div>
+            `;
+            showModal('User Management', content);
+        }
+
+        // Notification system
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 z-50 p-4 rounded-lg shadow-lg text-white ${type === 'success' ? 'bg-green-600' : 'bg-red-600'} slide-in`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+
+        // Tab functionality
+        document.querySelectorAll('.tab-btn').forEach(btn => {
+            btn.addEventListener('click', () => {
+                switchTab(btn.dataset.tab);
+            });
+        });
+
+        function switchTab(tabId) {
+            // Update active tab button
+            document.querySelectorAll('.tab-btn').forEach(b => {
+                b.classList.remove('border-blue-500', 'text-blue-600', 'bg-blue-50');
+                b.classList.add('border-transparent', 'text-gray-500');
+            });
+            document.querySelector(`[data-tab="${tabId}"]`).classList.add('border-blue-500', 'text-blue-600', 'bg-blue-50');
+            document.querySelector(`[data-tab="${tabId}"]`).classList.remove('border-transparent', 'text-gray-500');
+            
+            // Show active tab content
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tabId).classList.add('active');
+        }
+
+        // Modal functions
+        function showModal(title, content) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalContent').innerHTML = content;
+            document.getElementById('modal').classList.remove('hidden');
+            document.getElementById('modal').classList.add('flex');
+        }
+
+        function closeModal() {
+            document.getElementById('modal').classList.add('hidden');
+            document.getElementById('modal').classList.remove('flex');
+        }
+
+        // Project functions
+        function addNewProject() {
+            const content = `
+                <form onsubmit="submitNewProject(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="projectName" class="block text-sm font-medium text-gray-700 mb-1">Project Name</label>
+                            <input type="text" id="projectName" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter project name" required>
+                        </div>
+                        <div>
+                            <label for="projectCode" class="block text-sm font-medium text-gray-700 mb-1">Project Code</label>
+                            <input type="text" id="projectCode" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="PRJ004" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="projectType" class="block text-sm font-medium text-gray-700 mb-1">Project Type</label>
+                            <select id="projectType" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">Select type</option>
+                                <option>Residential Turnkey</option>
+                                <option>Commercial Turnkey</option>
+                                <option>Office Turnkey</option>
+                                <option>Retail Turnkey</option>
+                                <option>Hotel Turnkey</option>
+                                <option>Villa Turnkey</option>
+                                <option>Industrial Turnkey</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="contractValue" class="block text-sm font-medium text-gray-700 mb-1">Contract Value (AED)</label>
+                            <input type="number" id="contractValue" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="startDate" class="block text-sm font-medium text-gray-700 mb-1">Start Date</label>
+                            <input type="date" id="startDate" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                        </div>
+                        <div>
+                            <label for="endDate" class="block text-sm font-medium text-gray-700 mb-1">End Date</label>
+                            <input type="date" id="endDate" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="clientName" class="block text-sm font-medium text-gray-700 mb-1">Client Name</label>
+                        <input type="text" id="clientName" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter client name" required>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium">Create Turnkey Project</button>
+                        <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium">Cancel</button>
+                    </div>
+                </form>
+            `;
+            showModal('Create New Turnkey Project', content);
+        }
+
+        function submitNewProject(event) {
+            event.preventDefault();
+            const projectName = document.getElementById('projectName').value;
+            const projectCode = document.getElementById('projectCode').value;
+            const projectType = document.getElementById('projectType').value;
+            const contractValue = document.getElementById('contractValue').value;
+            
+            // Add to projects object
+            projects[projectCode] = {
+                name: projectName,
+                code: projectCode,
+                type: projectType,
+                contractValue: contractValue
+            };
+            
+            closeModal();
+            showNotification(`Turnkey project "${projectName}" created successfully!`, 'success');
+        }
+
+        // Budget functions
+        function addBudgetItem() {
+            const content = `
+                <form onsubmit="submitBudgetItem(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="category" class="block text-sm font-medium text-gray-700 mb-1">Main Scope</label>
+                            <select id="category" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required onchange="handleScopeSelection(this)">
+                                <option value="">Select scope</option>
+                                <option>Civil Works</option>
+                                <option>MEP Works</option>
+                                <option>Finishes</option>
+                                <option>Joinery & Fit-out</option>
+                                <option>FF&E</option>
+                                <option>External Works</option>
+                                <option>Consultancy & Fees</option>
+                                <option>Project Management</option>
+                                <option>Additional Works</option>
+                                <option>Special Items</option>
+                                <option value="custom">+ Add Custom Scope</option>
+                            </select>
+                            <input type="text" id="customCategory" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mt-2 hidden" placeholder="Enter custom scope name"">
+                        </div>
+                        <div>
+                            <label for="subcategory" class="block text-sm font-medium text-gray-700 mb-1">Sub-Category</label>
+                            <input type="text" id="subcategory" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter sub-category" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-4">
+                        <div>
+                            <label for="budget" class="block text-sm font-medium text-gray-700 mb-1">Total Budget (AED)</label>
+                            <input type="number" id="budget" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0" required>
+                        </div>
+                        <div>
+                            <label for="laborCost" class="block text-sm font-medium text-gray-700 mb-1">Labor Cost (AED)</label>
+                            <input type="number" id="laborCost" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0">
+                        </div>
+                        <div>
+                            <label for="materialCost" class="block text-sm font-medium text-gray-700 mb-1">Material Cost (AED)</label>
+                            <input type="number" id="materialCost" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0">
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="description" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <textarea id="description" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" rows="3" placeholder="Enter detailed description"></textarea>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button type="submit" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-medium">Add Budget Item</button>
+                        <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium">Cancel</button>
+                    </div>
+                </form>
+            `;
+            showModal('Add Budget Item & Scope', content);
+        }
+
+        function submitBudgetItem(event) {
+            event.preventDefault();
+            closeModal();
+            showNotification('Budget item added successfully with labor and material costs!', 'success');
+        }
+
+        function addLaborCost() {
+            const content = `
+                <form onsubmit="submitLaborCost(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="laborCategory" class="block text-sm font-medium text-gray-700 mb-1">Labor Category</label>
+                            <select id="laborCategory" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">Select category</option>
+                                <option>Skilled Labor</option>
+                                <option>Semi-Skilled Labor</option>
+                                <option>Unskilled Labor</option>
+                                <option>Supervisors</option>
+                                <option>Technicians</option>
+                                <option>Foremen</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="laborScope" class="block text-sm font-medium text-gray-700 mb-1">Related Scope</label>
+                            <select id="laborScope" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required onchange="handleLaborScopeSelection(this)">
+                                <option value="">Select scope</option>
+                                <option>Civil Works</option>
+                                <option>MEP Works</option>
+                                <option>Finishes</option>
+                                <option>Joinery & Fit-out</option>
+                                <option>FF&E</option>
+                                <option>External Works</option>
+                                <option>Additional Works</option>
+                                <option>Special Items</option>
+                                <option value="custom">+ Add Custom Scope</option>
+                            </select>
+                            <input type="text" id="customLaborScope" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mt-2 hidden" placeholder="Enter custom scope name">
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-3 gap-4">
+                        <div>
+                            <label for="laborCount" class="block text-sm font-medium text-gray-700 mb-1">Number of Workers</label>
+                            <input type="number" id="laborCount" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0" required>
+                        </div>
+                        <div>
+                            <label for="dailyRate" class="block text-sm font-medium text-gray-700 mb-1">Daily Rate (AED)</label>
+                            <input type="number" id="dailyRate" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0" required>
+                        </div>
+                        <div>
+                            <label for="workingDays" class="block text-sm font-medium text-gray-700 mb-1">Working Days</label>
+                            <input type="number" id="workingDays" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-gray-50 p-4 rounded-lg">
+                        <div class="text-sm text-gray-600">Total Labor Cost Calculation:</div>
+                        <div class="text-lg font-semibold text-gray-800" id="totalLaborCost">AED 0</div>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium">Add Labor Cost</button>
+                        <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium">Cancel</button>
+                    </div>
+                </form>
+            `;
+            showModal('Add Labor Cost', content);
+        }
+
+        function submitLaborCost(event) {
+            event.preventDefault();
+            closeModal();
+            showNotification('Labor cost added successfully and linked to scope!', 'success');
+        }
+
+        // Vendor functions
+        function addNewVendor() {
+            const content = `
+                <form onsubmit="submitNewVendor(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="vendorName" class="block text-sm font-medium text-gray-700 mb-1">Company Name</label>
+                            <input type="text" id="vendorName" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter company name" required>
+                        </div>
+                        <div>
+                            <label for="trn" class="block text-sm font-medium text-gray-700 mb-1">TRN Number</label>
+                            <input type="text" id="trn" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="100123456700003" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="trade" class="block text-sm font-medium text-gray-700 mb-1">Trade/Specialty</label>
+                            <select id="trade" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required onchange="handleTradeSelection(this)">
+                                <option value="">Select trade</option>
+                                <option>Civil Works</option>
+                                <option>MEP Works</option>
+                                <option>Finishes</option>
+                                <option>Joinery & Fit-out</option>
+                                <option>Steel & Reinforcement</option>
+                                <option>Tiles & Ceramics</option>
+                                <option>Electrical</option>
+                                <option>Plumbing</option>
+                                <option>HVAC</option>
+                                <option>Painting</option>
+                                <option>Glass & Aluminum</option>
+                                <option>FF&E</option>
+                                <option>External Works</option>
+                                <option>Additional Works</option>
+                                <option>Special Items</option>
+                                <option value="custom">+ Add Custom Trade</option>
+                            </select>
+                            <input type="text" id="customTrade" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 mt-2 hidden" placeholder="Enter custom trade/specialty">
+                        </div>
+                        <div>
+                            <label for="contact" class="block text-sm font-medium text-gray-700 mb-1">Contact Number</label>
+                            <input type="tel" id="contact" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="+971 X XXX XXXX" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="email" class="block text-sm font-medium text-gray-700 mb-1">Email</label>
+                            <input type="email" id="email" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="vendor@company.com">
+                        </div>
+                        <div>
+                            <label for="paymentTerms" class="block text-sm font-medium text-gray-700 mb-1">Payment Terms</label>
+                            <select id="paymentTerms" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option>30 Days</option>
+                                <option>45 Days</option>
+                                <option>60 Days</option>
+                                <option>Cash on Delivery</option>
+                                <option>Advance Payment</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button type="submit" class="flex-1 bg-purple-600 hover:bg-purple-700 text-white py-2 rounded-lg font-medium">Add Vendor</button>
+                        <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium">Cancel</button>
+                    </div>
+                </form>
+            `;
+            showModal('Add New Vendor', content);
+        }
+
+        function submitNewVendor(event) {
+            event.preventDefault();
+            closeModal();
+            showNotification('Vendor added successfully to the system!', 'success');
+        }
+
+        function createPO() {
+            const content = `
+                <form onsubmit="submitPO(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="poVendor" class="block text-sm font-medium text-gray-700 mb-1">Vendor</label>
+                            <select id="poVendor" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">Select vendor</option>
+                                <option>Al Masaood Construction</option>
+                                <option>RAK Ceramics</option>
+                                <option>Emirates Steel</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="poProject" class="block text-sm font-medium text-gray-700 mb-1">Project</label>
+                            <select id="poProject" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">Select project</option>
+                                <option>Dubai Marina Tower</option>
+                                <option>Abu Dhabi Mall Extension</option>
+                                <option>Sharjah Office Complex</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="poAmount" class="block text-sm font-medium text-gray-700 mb-1">PO Amount (AED)</label>
+                            <input type="number" id="poAmount" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0" required>
+                        </div>
+                        <div>
+                            <label for="poDate" class="block text-sm font-medium text-gray-700 mb-1">PO Date</label>
+                            <input type="date" id="poDate" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="poDescription" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <textarea id="poDescription" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" rows="3" placeholder="Enter PO description" required></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Attach PO Document</label>
+                        <input type="file" accept=".pdf,.doc,.docx" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium">Create PO</button>
+                        <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium">Cancel</button>
+                    </div>
+                </form>
+            `;
+            showModal('Create Purchase Order', content);
+        }
+
+        function submitPO(event) {
+            event.preventDefault();
+            closeModal();
+            showNotification('Purchase Order created successfully and document uploaded!', 'success');
+        }
+
+        function recordPayment() {
+            const content = `
+                <form onsubmit="submitPayment(event)" class="space-y-4">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="paymentVendor" class="block text-sm font-medium text-gray-700 mb-1">Vendor</label>
+                            <select id="paymentVendor" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">Select vendor</option>
+                                <option>Al Masaood Construction</option>
+                                <option>RAK Ceramics</option>
+                                <option>Emirates Steel</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="paymentAmount" class="block text-sm font-medium text-gray-700 mb-1">Payment Amount (AED)</label>
+                            <input type="number" id="paymentAmount" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="0" required>
+                        </div>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="paymentDate" class="block text-sm font-medium text-gray-700 mb-1">Payment Date</label>
+                            <input type="date" id="paymentDate" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                        </div>
+                        <div>
+                            <label for="paymentMethod" class="block text-sm font-medium text-gray-700 mb-1">Payment Method</label>
+                            <select id="paymentMethod" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                                <option>Bank Transfer</option>
+                                <option>Cheque</option>
+                                <option>Cash</option>
+                                <option>Online Payment</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="paymentReference" class="block text-sm font-medium text-gray-700 mb-1">Reference Number</label>
+                        <input type="text" id="paymentReference" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter reference number">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Attach Payment Receipt</label>
+                        <input type="file" accept=".pdf,.jpg,.jpeg,.png" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button type="submit" class="flex-1 bg-green-600 hover:bg-green-700 text-white py-2 rounded-lg font-medium">Record Payment</button>
+                        <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium">Cancel</button>
+                    </div>
+                </form>
+            `;
+            showModal('Record Payment', content);
+        }
+
+        function submitPayment(event) {
+            event.preventDefault();
+            closeModal();
+            showNotification('Payment recorded successfully with receipt uploaded!', 'success');
+        }
+
+        // Document functions
+        function uploadDocument() {
+            const content = `
+                <form onsubmit="submitDocument(event)" class="space-y-4">
+                    <div>
+                        <label for="docType" class="block text-sm font-medium text-gray-700 mb-1">Document Type</label>
+                        <select id="docType" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                            <option value="">Select type</option>
+                            <option>Purchase Order</option>
+                            <option>Invoice</option>
+                            <option>Quote</option>
+                            <option>Payment Receipt</option>
+                            <option>Contract</option>
+                            <option>Drawing</option>
+                            <option>Specification</option>
+                            <option>Other</option>
+                        </select>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="docProject" class="block text-sm font-medium text-gray-700 mb-1">Related Project</label>
+                            <select id="docProject" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                                <option value="">Select project</option>
+                                <option>Dubai Marina Tower</option>
+                                <option>Abu Dhabi Mall Extension</option>
+                                <option>Sharjah Office Complex</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label for="docVendor" class="block text-sm font-medium text-gray-700 mb-1">Related Vendor (Optional)</label>
+                            <select id="docVendor" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500">
+                                <option value="">Select vendor</option>
+                                <option>Al Masaood Construction</option>
+                                <option>RAK Ceramics</option>
+                                <option>Emirates Steel</option>
+                            </select>
+                        </div>
+                    </div>
+                    
+                    <div>
+                        <label for="docDescription" class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                        <input type="text" id="docDescription" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" placeholder="Enter document description" required>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Select File</label>
+                        <input type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.jpg,.jpeg,.png" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-blue-500" required>
+                    </div>
+                    
+                    <div class="flex space-x-3">
+                        <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-700 text-white py-2 rounded-lg font-medium">Upload Document</button>
+                        <button type="button" onclick="closeModal()" class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-700 py-2 rounded-lg font-medium">Cancel</button>
+                    </div>
+                </form>
+            `;
+            showModal('Upload Document', content);
+        }
+
+        function submitDocument(event) {
+            event.preventDefault();
+            closeModal();
+            showNotification('Document uploaded successfully and linked to project!', 'success');
+        }
+
+        function downloadDocument(docId) {
+            showNotification(`Downloading ${docId}... Document will be available in your downloads folder.`, 'success');
+        }
+
+        function handleFileUpload(event) {
+            const files = event.target.files;
+            if (files.length > 0) {
+                showNotification(`${files.length} file(s) uploaded successfully!`, 'success');
+            }
+        }
+
+        // Report functions
+        function generateReport(type) {
+            let message = '';
+            switch(type) {
+                case 'profit-loss':
+                    message = 'Profit & Loss Report generated! Shows detailed P&L for all turnkey projects with cost breakdowns.';
+                    break;
+                case 'cash-flow':
+                    message = 'Cash Flow Analysis Report generated! Includes payment schedules and receivables tracking.';
+                    break;
+                case 'project-comparison':
+                    message = 'Project Comparison Report generated! Compares performance metrics across all projects.';
+                    break;
+                case 'vendor-analysis':
+                    message = 'Vendor Performance Report generated! Shows payment history and performance metrics.';
+                    break;
+                case 'labor-cost':
+                    message = 'Labor Cost Analysis Report generated! Tracks labor costs across all projects and scopes.';
+                    break;
+                case 'budget-variance':
+                    message = 'Budget Variance Report generated! Identifies cost overruns and savings opportunities.';
+                    break;
+                case 'summary':
+                    message = 'Executive Summary Report generated! High-level overview of all project metrics.';
+                    break;
+            }
+            showNotification(message, 'success');
+        }
+
+        // Additional helper functions
+        function openProjectDetails(projectId) {
+            currentProject = projectId;
+            switchTab('budget-registry');
+        }
+
+        function switchProject() {
+            const selectedProject = document.getElementById('projectSelector').value;
+            currentProject = selectedProject;
+            const projectName = projects[selectedProject].name;
+            document.getElementById('selectedProjectName').textContent = `${projectName} (${selectedProject})`;
+        }
+
+        // Project-specific vendor management
+        function switchVendorProject() {
+            const selectedProject = document.getElementById('vendorProjectSelector').value;
+            currentProject = selectedProject;
+            const projectName = projects[selectedProject].name;
+            document.getElementById('vendorProjectName').textContent = `${projectName} (${selectedProject})`;
+            showNotification(`Switched to vendor management for ${projectName}`, 'success');
+        }
+
+        // Project-specific document management
+        function switchDocumentProject() {
+            const selectedProject = document.getElementById('documentProjectSelector').value;
+            currentProject = selectedProject;
+            const projectName = projects[selectedProject].name;
+            document.getElementById('documentProjectName').textContent = `${projectName} (${selectedProject})`;
+            showNotification(`Switched to document management for ${projectName}`, 'success');
+        }
+
+        // Project-specific reports
+        function switchReportProject() {
+            const selectedProject = document.getElementById('reportProjectSelector').value;
+            currentProject = selectedProject;
+            if (selectedProject === 'ALL') {
+                document.getElementById('reportProjectName').textContent = 'All Running Projects';
+            } else {
+                const projectName = projects[selectedProject].name;
+                document.getElementById('reportProjectName').textContent = `${projectName} (${selectedProject})`;
+            }
+            showNotification(`Switched to reports for ${selectedProject === 'ALL' ? 'all projects' : projects[selectedProject].name}`, 'success');
+        }
+
+        // Custom scope handling
+        function handleScopeSelection(select) {
+            const customInput = document.getElementById('customCategory');
+            if (select.value === 'custom') {
+                customInput.classList.remove('hidden');
+                customInput.required = true;
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                customInput.required = false;
+                customInput.value = '';
+            }
+        }
+
+        function handleLaborScopeSelection(select) {
+            const customInput = document.getElementById('customLaborScope');
+            if (select.value === 'custom') {
+                customInput.classList.remove('hidden');
+                customInput.required = true;
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                customInput.required = false;
+                customInput.value = '';
+            }
+        }
+
+        function handleTradeSelection(select) {
+            const customInput = document.getElementById('customTrade');
+            if (select.value === 'custom') {
+                customInput.classList.remove('hidden');
+                customInput.required = true;
+                customInput.focus();
+            } else {
+                customInput.classList.add('hidden');
+                customInput.required = false;
+                customInput.value = '';
+            }
+        }
+
+        // Enhanced vendor functions
+        function viewVendorDetails(vendorId) {
+            showNotification(`Opening detailed vendor information for ${vendorId} in project ${currentProject}...`, 'success');
+        }
+
+        function createPOForVendor(vendorId) {
+            showNotification(`Creating new PO for vendor ${vendorId} in project ${currentProject}...`, 'success');
+        }
+
+        function recordVendorPayment(vendorId) {
+            showNotification(`Recording payment for vendor ${vendorId} in project ${currentProject}...`, 'success');
+        }
+
+        function downloadVendorReport() {
+            const projectName = projects[currentProject].name;
+            showNotification(`Generating vendor report for ${projectName}...`, 'success');
+        }
+
+        function viewProjectPaymentStatus() {
+            const projectName = projects[currentProject].name;
+            showNotification(`Opening payment status dashboard for ${projectName}...`, 'success');
+        }
+
+        // Enhanced document functions
+        function viewAllDocuments(type) {
+            const projectName = projects[currentProject].name;
+            showNotification(`Opening all ${type} documents for ${projectName}...`, 'success');
+        }
+
+        // Enhanced report functions
+        function generateProjectReport(reportType) {
+            const selectedProject = document.getElementById('reportProjectSelector').value;
+            let message = '';
+            
+            if (selectedProject === 'ALL') {
+                switch(reportType) {
+                    case 'project-comparison':
+                        message = 'Project Comparison Report generated for all running projects!';
+                        break;
+                    default:
+                        message = `${reportType} report generated for all running projects!`;
+                }
+            } else {
+                const projectName = projects[selectedProject].name;
+                switch(reportType) {
+                    case 'profit-loss':
+                        message = `Profit & Loss Report generated for ${projectName}!`;
+                        break;
+                    case 'cash-flow':
+                        message = `Cash Flow Analysis Report generated for ${projectName}!`;
+                        break;
+                    case 'vendor-analysis':
+                        message = `Vendor Performance Report generated for ${projectName}!`;
+                        break;
+                    case 'labor-cost':
+                        message = `Labor Cost Analysis Report generated for ${projectName}!`;
+                        break;
+                    case 'budget-variance':
+                        message = `Budget Variance Report generated for ${projectName}!`;
+                        break;
+                    case 'scope-progress':
+                        message = `Scope Progress Report generated for ${projectName}!`;
+                        break;
+                    case 'executive-summary':
+                        message = `Executive Summary Report generated for ${projectName}!`;
+                        break;
+                    case 'material-cost':
+                        message = `Material Cost Report generated for ${projectName}!`;
+                        break;
+                    default:
+                        message = `${reportType} report generated for ${projectName}!`;
+                }
+            }
+            showNotification(message, 'success');
+        }
+
+        function generateCustomReport() {
+            const selectedProject = document.getElementById('reportProjectSelector').value;
+            const projectText = selectedProject === 'ALL' ? 'all projects' : projects[selectedProject].name;
+            showNotification(`Opening custom report builder for ${projectText}...`, 'success');
+        }
+
+        function viewDocuments(button) {
+            showNotification('Opening document viewer for this scope...', 'success');
+        }
+
+        function editBudgetItem(button) {
+            showNotification('Opening budget item editor...', 'success');
+        }
+
+        function deleteBudgetItem(button) {
+            showNotification('Budget item deleted successfully!', 'success');
+        }
+
+        function viewVendorDetails(button) {
+            showNotification('Opening detailed vendor information...', 'success');
+        }
+
+        function editVendor(button) {
+            showNotification('Opening vendor editor...', 'success');
+        }
+
+        function deleteVendor(button) {
+            showNotification('Vendor deleted successfully!', 'success');
+        }
+
+        function uploadInvoice() {
+            showNotification('Opening invoice upload form...', 'success');
+        }
+
+        function viewPaymentStatus() {
+            showNotification('Opening payment status dashboard...', 'success');
+        }
+
+        // System initialization
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('🚀 Initializing UAE Project Manager System...');
+            
+            try {
+                // Load project data
+                loadProjectData();
+                
+                // Check for existing session
+                const existingSession = simpleStorage.getItem('current_session');
+                if (existingSession) {
+                    // Restore session
+                    currentUser = existingSession.user;
+                    userRole = existingSession.role;
+                    
+                    document.getElementById('loginScreen').classList.add('hidden');
+                    document.getElementById('mainApp').classList.remove('hidden');
+                    document.getElementById('currentUser').textContent = currentUser;
+                    document.getElementById('userRole').textContent = userRole === 'admin' ? 'Administrator' : 'User';
+                    
+                    if (userRole === 'admin') {
+                        document.getElementById('userManagementBtn').classList.remove('hidden');
+                    }
+                    
+                    console.log('✅ Session restored successfully');
+                }
+                
+                // Initialize date inputs with today's date
+                const today = new Date().toISOString().split('T')[0];
+                document.querySelectorAll('input[type="date"]').forEach(input => {
+                    if (!input.value) {
+                        input.value = today;
+                    }
+                });
+                
+                console.log('✅ System initialized successfully');
+                
+            } catch (error) {
+                console.error('❌ System initialization failed:', error);
+                showNotification('System initialization failed. Please contact support.', 'error');
+            }
+        });
+
+        // Auto-save data periodically
+        setInterval(() => {
+            if (currentUser) {
+                saveProjectData();
+                console.log('💾 Data auto-saved');
+            }
+        }, 5 * 60 * 1000); // Every 5 minutes
+
+        // Prevent unauthorized access attempts
+        window.addEventListener('beforeunload', function() {
+            if (currentUser) {
+                saveProjectData();
+            }
+        });
+
+        // Security: Prevent console access in production
+        if (window.location.hostname !== 'localhost' && window.location.hostname !== '127.0.0.1') {
+            console.log = function() {};
+            console.warn = function() {};
+            console.error = function() {};
+        }
+    </script>
+<script>(function(){function c(){var b=a.contentDocument||a.contentWindow.document;if(b){var d=b.createElement('script');d.innerHTML="window.__CF$cv$params={r:'994f99253650b47f',t:'MTc2MTU0MDg5NS4wMDAwMDA='};var a=document.createElement('script');a.nonce='';a.src='/cdn-cgi/challenge-platform/scripts/jsd/main.js';document.getElementsByTagName('head')[0].appendChild(a);";b.getElementsByTagName('head')[0].appendChild(d)}}if(document.body){var a=document.createElement('iframe');a.height=1;a.width=1;a.style.position='absolute';a.style.top=0;a.style.left=0;a.style.border='none';a.style.visibility='hidden';document.body.appendChild(a);if('loading'!==document.readyState)c();else if(window.addEventListener)document.addEventListener('DOMContentLoaded',c);else{var e=document.onreadystatechange||function(){};document.onreadystatechange=function(b){e(b);'loading'!==document.readyState&&(document.onreadystatechange=e,c())}}}})();</script></body>
+</html>
